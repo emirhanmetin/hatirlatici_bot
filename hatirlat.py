@@ -10,6 +10,7 @@ Ortam değişkenleri: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID
 import json
 import os
 import sys
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -38,12 +39,30 @@ def oku(dosya: Path):
 
 
 def gonder(metin: str) -> None:
-    token = os.environ["TELEGRAM_BOT_TOKEN"].strip()
-    chat_id = os.environ["TELEGRAM_CHAT_ID"].strip()
+    # Sık yapılan yapıştırma hatalarını temizle: boşluk, tırnak, başta "bot"
+    token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip().strip("'\"").strip()
+    if token.lower().startswith("bot") and ":" in token:
+        token = token[3:]
+    chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip().strip("'\"").strip()
+    if not token or not chat_id:
+        raise SystemExit("HATA: TELEGRAM_BOT_TOKEN veya TELEGRAM_CHAT_ID secret'ı boş/eksik.")
+    if ":" not in token:
+        raise SystemExit("HATA: TELEGRAM_BOT_TOKEN '123456789:ABC...' biçiminde olmalı "
+                         "(içinde ':' yok — yanlış değer girilmiş olabilir, ör. chat ID).")
     veri = urllib.parse.urlencode({"chat_id": chat_id, "text": metin}).encode()
     istek = urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage", data=veri)
-    with urllib.request.urlopen(istek, timeout=20) as yanit:
-        sonuc = json.load(yanit)
+    try:
+        with urllib.request.urlopen(istek, timeout=20) as yanit:
+            sonuc = json.load(yanit)
+    except urllib.error.HTTPError as e:
+        aciklama = e.read().decode("utf-8", "replace")[:200]
+        ipucu = {
+            401: "Token geçersiz — BotFather'dan token'ı yeniden kopyala.",
+            404: "Token geçersiz — BotFather'dan token'ı yeniden kopyala.",
+            400: "Chat ID yanlış ya da bota /start yazılmamış.",
+            403: "Bot engellenmiş veya bota hiç /start yazılmamış.",
+        }.get(e.code, "")
+        raise SystemExit(f"HATA: Telegram {e.code}: {aciklama}\n→ {ipucu}") from None
     if not sonuc.get("ok"):
         raise RuntimeError(f"Telegram hatası: {sonuc}")
 
