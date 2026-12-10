@@ -1,5 +1,7 @@
-# Her satıra bir hatırlatıcı:  GG.AA.YYYY | Program adı
-# O gün sabah 09:00 civarı Telegram'a "… sonuçları bugün açıklanıyor" mesajı gelir.
-# # ile başlayan satırlar yok sayılır. Örnek:
+# Her satıra bir hatırlatıcı:  GG.AA.YYYY | Program adı | tür (isteğe bağlı)
+#   tür yazılmazsa / "sonuç"  → o gün: "… sonuçları bugün açıklanıyor"
+#   "son başvuru"             → bir gün önce ve o gün: "… son başvuru günü"
+# Mesajlar sabah 09:00 civarı gelir. # ile başlayan satırlar yok sayılır. Örnek:
 # 20.01.2027 | Erasmus+ değişim programı
 
+14.12.2026 | Ulusal Staj Programı | son başvuru

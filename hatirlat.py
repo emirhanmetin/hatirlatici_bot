@@ -26,16 +26,37 @@ def oku(dosya: Path):
         satir = satir.strip()
         if not satir or satir.startswith("#"):
             continue
-        tarih_str, ayrac, ad = satir.partition("|")
+        parcalar = [p.strip() for p in satir.split("|")]
         try:
-            if not ayrac or not ad.strip():
+            if len(parcalar) not in (2, 3) or not parcalar[1]:
                 raise ValueError
-            tarih = datetime.strptime(tarih_str.strip(), "%d.%m.%Y").date()
+            tarih = datetime.strptime(parcalar[0], "%d.%m.%Y").date()
+            tur = _tur(parcalar[2] if len(parcalar) == 3 else "sonuç")
         except ValueError:
             hatalar.append(f"{no}. satır anlaşılamadı: {satir}")
             continue
-        hatirlaticilar.append((tarih, ad.strip()))
+        hatirlaticilar.append((tarih, parcalar[1], tur))
     return hatirlaticilar, hatalar
+
+
+def _tur(metin: str) -> str:
+    m = metin.casefold().replace("ı", "i")
+    if m.startswith("sonu") or not m:
+        return "sonuç"
+    if "basvuru" in m or "başvuru" in m:
+        return "son başvuru"
+    raise ValueError
+
+
+def mesajlar_bugun(hatirlaticilar, bugun):
+    yarin = bugun + timedelta(days=1)
+    for tarih, ad, tur in hatirlaticilar:
+        if tur == "sonuç" and tarih == bugun:
+            yield f"📢 {ad} sonuçları bugün açıklanıyor! ({bugun:%d.%m.%Y})"
+        elif tur == "son başvuru" and tarih == yarin:
+            yield f"⏳ Yarın {ad} için son başvuru günü! ({tarih:%d.%m.%Y})"
+        elif tur == "son başvuru" and tarih == bugun:
+            yield f"⏰ Bugün {ad} için SON BAŞVURU günü! Başvurmadıysan unutma. ({bugun:%d.%m.%Y})"
 
 
 def gonder(metin: str) -> None:
@@ -75,8 +96,7 @@ def main() -> int:
     else:
         bugun = datetime.now(TR).date()
         hatirlaticilar, hatalar = oku(DOSYA)
-        mesajlar = [f"📢 {ad} sonuçları bugün açıklanıyor! ({bugun:%d.%m.%Y})"
-                    for tarih, ad in hatirlaticilar if tarih == bugun]
+        mesajlar = list(mesajlar_bugun(hatirlaticilar, bugun))
         if hatalar:
             mesajlar.append("⚠️ hatirlaticilar.txt içinde okunamayan satır var:\n" + "\n".join(hatalar))
 
