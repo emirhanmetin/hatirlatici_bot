@@ -1,0 +1,5 @@
+# Her satıra bir hatırlatıcı:  GG.AA.YYYY | Program adı
+# O gün sabah 09:00 civarı Telegram'a "… sonuçları bugün açıklanıyor" mesajı gelir.
+# # ile başlayan satırlar yok sayılır. Örnek:
+# 20.01.2027 | Erasmus+ değişim programı
+
